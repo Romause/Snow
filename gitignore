@@ -1,0 +1,11 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Сборка
+bin/
+obj/
+
+# Прочее
+*.log
