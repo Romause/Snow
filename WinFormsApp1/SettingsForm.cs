@@ -25,6 +25,7 @@ class SettingsForm : Form
     readonly SnowSlider pile;
     readonly CheckBox pause;
     readonly CheckBox autostart;
+    readonly SnowSlider wind;
 
     bool loading = true;
 
@@ -63,6 +64,10 @@ class SettingsForm : Form
             v => $"{v / 100f:0.0#}×", ref y);
 
         y += 6;
+
+        wind = AddSlider("Порывы ветра (сила)", 0, 100,
+            (int)Math.Round(MathF.Abs(cfg.Wind) / Form1.MaxWind * 100f),
+            v => v == 0 ? "выкл" : $"{v}%", ref y);
 
         AddTitle("Сугробы", ref y);
 
@@ -136,6 +141,7 @@ class SettingsForm : Form
         speed.Value = (int)Math.Round(cfg.Speed * 100f);
         size.Value = (int)Math.Round(cfg.Size * 100f);
         pile.Value = (int)Math.Round(cfg.Pile);
+        wind.Value = (int)Math.Round(MathF.Abs(cfg.Wind) / Form1.MaxWind * 100f);
         pause.Checked = cfg.PauseInGames;
         autostart.Checked = host.Autostart;
 
@@ -149,6 +155,7 @@ class SettingsForm : Form
             Count = count.Value,
             Speed = speed.Value / 100f,
             Size = size.Value / 100f,
+            Wind = wind.Value / 100f * Form1.MaxWind,
             Pile = pile.Value,
             PauseInGames = pause.Checked
         });

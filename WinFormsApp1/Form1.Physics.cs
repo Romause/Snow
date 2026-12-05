@@ -4,10 +4,18 @@ public partial class Form1
 {
     // ---------- снежинки ----------
 
+    // На сколько px снежинке разрешено уйти за экран с наветренной стороны:
+    // так при сильном ветре снег долетает и до дальнего края экрана.
+    float Lead => MathF.Abs(curWind) * sh * 0.35f;
+
     Flake NewFlake(bool anywhere)
     {
         float t = (float)rnd.NextDouble();
-        float x = rnd.Next(sw);
+
+        float lead = Lead;
+        float x = rnd.Next(
+            -(int)(curWind > 0 ? lead : 0),
+            sw + (int)(curWind < 0 ? lead : 0));
 
         return new Flake
         {
@@ -35,15 +43,19 @@ public partial class Form1
             float prevBottom = f.Y + s;
 
             f.Y += f.Speed * m;
-            f.BaseX += f.Drift * m;
+
+            // крупные (ближние) снежинки летят по ветру быстрее, мелкие медленнее
+            float k = 0.6f + (f.Size - 2f) / 4f * 0.8f;
+
+            f.BaseX += (f.Drift + curWind * k) * m;
             f.Phase += f.SwaySpeed * dt * speedMul;
 
             f.X = f.BaseX +
                   (float)Math.Sin(f.Phase) * f.Amp;
 
             if (f.Y > sh ||
-                f.X < -20 ||
-                f.X > sw + 20 ||
+                f.X < -20 - (curWind > 0 ? Lead : 0) ||
+                f.X > sw + 20 + (curWind < 0 ? Lead : 0) ||
                 (maxPile > 0 &&
                  f.Size <= LandMaxSize &&
                  TryLand(f.X + s / 2, prevBottom, f.Y + s, s)))
@@ -314,6 +326,7 @@ public partial class Form1
 
             c.VY += Gravity * m;
             c.VX -= c.VX * AirDrag * m;
+            c.VX += curWind * 0.01f * m;       // ветер сдувает и падающие комья
 
             float prevBottom = c.Y + c.R;
 

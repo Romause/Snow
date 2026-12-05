@@ -32,7 +32,8 @@ public partial class Form1
         Speed = speedMul,
         Size = sizeMul,
         Pile = maxPile,
-        PauseInGames = pauseInGames
+        PauseInGames = pauseInGames,
+        Wind = wind,
     };
 
     // Применяет настройки сразу и сохраняет их чуть позже.
@@ -41,6 +42,7 @@ public partial class Form1
         SetCount(Math.Clamp(s.Count, 10, 1000));
         speedMul = Math.Clamp(s.Speed, 0.1f, 5f);
         sizeMul = Math.Clamp(s.Size, 0.3f, 3f);
+        wind = Math.Clamp(s.Wind, -MaxWind, MaxWind);
 
         pauseInGames = s.PauseInGames;
         UpdatePause();
@@ -122,6 +124,7 @@ public partial class Form1
 
         menu.Items.Add(open);
         menu.Items.Add("Очистить сугробы", null, (s, e) => ClearSnow());
+        menu.Items.Add("Порыв ветра", null, (s, e) => StartGust());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Выход", null, (s, e) => ExitApp());
 

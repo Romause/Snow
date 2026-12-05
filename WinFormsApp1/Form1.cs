@@ -31,6 +31,8 @@ public partial class Form1 : Form
     float speedMul = 1f;
     float sizeMul = 1f;
     float maxPile = 12f;
+    internal const float MaxWind = 1.5f;    // сила ветра при ползунке на 100%
+    float wind = 0f;                        // px за кадр, минус = влево
 
     // ---------- состояние ----------
 
@@ -134,8 +136,10 @@ public partial class Form1 : Form
                 ScanWindows();
 
             Step(dt);
+            StepGust(dt);
             StepSweeps(dt);
             StepClumps(dt);
+            StepStreaks(dt);
 
             Render();
         };

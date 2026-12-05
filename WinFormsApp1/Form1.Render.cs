@@ -156,6 +156,7 @@ public partial class Form1
 
         if (maxPile > 0)
             DrawPiles();
+            DrawStreaks();
 
         foreach (var f in flakes)
         {
@@ -199,35 +200,7 @@ public partial class Form1
                 if (b - a < 2)
                     continue;
 
-                int steps = Math.Max(2, (b - a) / PileStep);
-
-                var pts = new PointF[steps + 3];
-
-                pts[0] = new PointF(a, w.T);
-
-                for (int i = 0; i <= steps; i++)
-                {
-                    float x = a + (b - a) * (i / (float)steps);
-
-                    float hv = Sample(
-                        smoothBuf, n,
-                        (x - w.L) / Bucket);
-
-                    // Края закруглены: возле границы участка (край окна
-                    // или место, где его закрывает другое окно) сугроб
-                    // плавно сходит на нет.
-                    float t = Math.Clamp(
-                        Math.Min(x - a, b - x) / EdgeRound,
-                        0f, 1f);
-
-                    hv *= t * t * (3f - 2f * t);
-
-                    pts[i + 1] = new PointF(x, w.T - hv);
-                }
-
-                pts[steps + 2] = new PointF(b, w.T);
-
-                gfx.FillPolygon(pileBrush, pts);
+                DrawPileSegment(w, a, b, n);
             }
         }
     }

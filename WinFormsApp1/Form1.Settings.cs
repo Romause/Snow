@@ -12,6 +12,7 @@ class SnowSettings
     public float Size { get; set; } = 1f;
     public float Pile { get; set; } = 12f;
     public bool PauseInGames { get; set; } = true;
+    public float Wind { get; set; } = 0f;
 }
 
 public partial class Form1
@@ -45,6 +46,7 @@ public partial class Form1
             speedMul = Math.Clamp(s.Speed, 0.1f, 5f);
             sizeMul = Math.Clamp(s.Size, 0.3f, 3f);
             maxPile = Math.Clamp(s.Pile, 0f, 60f);
+            wind = Math.Clamp(s.Wind, -MaxWind, MaxWind);
             pauseInGames = s.PauseInGames;
         }
         catch
@@ -65,7 +67,8 @@ public partial class Form1
                 Speed = speedMul,
                 Size = sizeMul,
                 Pile = maxPile,
-                PauseInGames = pauseInGames
+                PauseInGames = pauseInGames,
+                Wind = wind,
             };
 
             File.WriteAllText(
