@@ -1,6 +1,6 @@
-﻿using System.Text.Json;
-using Microsoft.Win32;
-using System.Diagnostics;
+﻿using Microsoft.Win32;
+using System.Runtime.InteropServices;
+using System.Text.Json;
 
 namespace WinFormsApp1;
 
@@ -11,8 +11,9 @@ class SnowSettings
     public float Speed { get; set; } = 1f;
     public float Size { get; set; } = 1f;
     public float Pile { get; set; } = 12f;
-    public bool PauseInGames { get; set; } = true;
     public float Wind { get; set; } = 0f;
+    public bool PauseInGames { get; set; } = true; 
+    public bool Night { get; set; } = false;
 }
 
 public partial class Form1
@@ -48,6 +49,7 @@ public partial class Form1
             maxPile = Math.Clamp(s.Pile, 0f, 60f);
             wind = Math.Clamp(s.Wind, -MaxWind, MaxWind);
             pauseInGames = s.PauseInGames;
+            nightMode = s.Night;
         }
         catch
         {
@@ -69,6 +71,7 @@ public partial class Form1
                 Pile = maxPile,
                 PauseInGames = pauseInGames,
                 Wind = wind,
+                Night = nightMode,
             };
 
             File.WriteAllText(
@@ -135,64 +138,72 @@ public partial class Form1
     }
 
 
+    // Пауза нужна, когда самое верхнее «настоящее» окно закрывает весь экран
+    // (игра или видео), даже если оно ещё не получило фокус.
     bool IsFullscreenAppActive()
     {
-        IntPtr h = GetForegroundWindow();
+        bool result = false;
+        long screenArea = (long)sw * sh;
 
-        if (h == IntPtr.Zero || h == Handle)
-            return false;
-
-        // Получаем имя процесса активного окна.
-        GetWindowThreadProcessId(h, out uint processId);
-
-        try
+        EnumWindows((h, l) =>
         {
-            string processName =
-                Process.GetProcessById((int)processId).ProcessName;
+            if (h == Handle || !IsWindowVisible(h) || IsIconic(h))
+                return true;
 
-            // Компоненты Windows никогда не должны вызывать паузу.
-            if (processName.Equals("explorer", StringComparison.OrdinalIgnoreCase) ||
-                processName.Equals("StartMenuExperienceHost", StringComparison.OrdinalIgnoreCase) ||
-                processName.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase) ||
-                processName.Equals("SearchHost", StringComparison.OrdinalIgnoreCase) ||
-                processName.Equals("SearchApp", StringComparison.OrdinalIgnoreCase) ||
-                processName.Equals("TextInputHost", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
-        catch
-        {
-            return false;
-        }
+            int ex = GetWindowLong(h, GWL_EXSTYLE);
 
-        clsBuf.Clear();
-        GetClassName(h, clsBuf, clsBuf.Capacity);
+            // оверлеи, всплывашки и окна, пропускающие мышь, не считаются
+            if ((ex & (WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)) != 0)
+                return true;
 
-        string cls = clsBuf.ToString();
+            if (DwmGetWindowAttribute(
+                    h, DWMWA_CLOAKED,
+                    out int cloaked, sizeof(int)) == 0 &&
+                cloaked != 0)
+                return true;
 
-        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Windows.UI.Core.CoreWindow")
-            return false;
+            clsBuf.Clear();
+            GetClassName(h, clsBuf, clsBuf.Capacity);
 
-        if (!IsWindowVisible(h) || IsIconic(h))
-            return false;
+            string cls = clsBuf.ToString();
 
-        if (!GetWindowRect(h, out RECT r))
-            return false;
+            if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or
+                "Shell_SecondaryTrayWnd" or "Windows.UI.Core.CoreWindow" or
+                "TopLevelWindowForOverflowXamlIsland" or
+                "NotifyIconOverflowWindow" or "MultitaskingViewFrame" or
+                "XamlExplorerHostIslandWindow")
+                return true;
 
-        const int Tol = 8;
+            RECT r;
 
-        bool coversScreen =
-            r.Left <= Tol &&
-            r.Top <= Tol &&
-            r.Right >= sw - Tol &&
-            r.Bottom >= sh - Tol;
+            if (DwmGetWindowAttribute(
+                    h, DWMWA_EXTENDED_FRAME_BOUNDS,
+                    out r, Marshal.SizeOf<RECT>()) != 0 &&
+                !GetWindowRect(h, out r))
+                return true;
 
-        if (!coversScreen)
-            return false;
+            // окна на другом мониторе не учитываем
+            if (r.Right <= 0 || r.Left >= sw || r.Bottom <= 0 || r.Top >= sh)
+                return true;
 
-        // Полноэкранное окно без заголовка.
-        return (GetWindowLong(h, GWL_STYLE) & WS_CAPTION) != WS_CAPTION;
+            // мелкие окна (подсказки, уведомления) не мешают
+            if ((long)(r.Right - r.Left) * (r.Bottom - r.Top) < screenArea / 4)
+                return true;
+
+            const int Tol = 8;
+
+            bool coversScreen =
+                r.Left <= Tol && r.Top <= Tol &&
+                r.Right >= sw - Tol && r.Bottom >= sh - Tol;
+
+            // Первое крупное окно сверху решает всё: если оно закрывает весь экран
+            // и не развёрнуто обычной кнопкой «развернуть», это игра или видео.
+            result = coversScreen && !IsZoomed(h);
+
+            return false;   // дальше вниз по окнам не смотрим
+        }, IntPtr.Zero);
+
+        return result;
     }
 
 }

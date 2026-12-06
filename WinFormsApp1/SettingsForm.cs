@@ -26,6 +26,7 @@ class SettingsForm : Form
     readonly CheckBox pause;
     readonly CheckBox autostart;
     readonly SnowSlider wind;
+    readonly CheckBox night;
 
     bool loading = true;
 
@@ -51,6 +52,25 @@ class SettingsForm : Form
         StartPosition = FormStartPosition.CenterScreen;
 
         int y = 20;
+
+        AddTitle("Пресеты", ref y);
+
+        var light = AddButton("Лёгкий снегопад", Pad, y, 150, false);
+        light.Click += (s, e) =>
+            ApplyPreset(100, 0.8f, 0.9f, 8f, 0.2f * Form1.MaxWind);
+
+        var storm = AddButton("Метель", Pad + 161, y, 100, false);
+        storm.Click += (s, e) =>
+        {
+            ApplyPreset(600, 1.7f, 1.1f, 24f, Form1.MaxWind);
+            host.StartGust();
+        };
+
+        var quiet = AddButton("Тихо", Pad + 272, y, 80, false);
+        quiet.Click += (s, e) =>
+            ApplyPreset(35, 0.5f, 0.8f, 6f, 0f);
+
+        y += 50;
 
         AddTitle("Снегопад", ref y);
 
@@ -102,6 +122,13 @@ class SettingsForm : Form
             loading = false;
         };
 
+        night = AddCheck("Ночной режим (снежинки светятся)", cfg.Night, ref y);
+        night.CheckedChanged += (s, e) =>
+        {
+            if (!loading)
+                Apply();
+        };
+
         y += 12;
 
         var diag = AddButton("Диагностика окон", Pad, y, 168, false);
@@ -143,6 +170,7 @@ class SettingsForm : Form
         pile.Value = (int)Math.Round(cfg.Pile);
         wind.Value = (int)Math.Round(MathF.Abs(cfg.Wind) / Form1.MaxWind * 100f);
         pause.Checked = cfg.PauseInGames;
+        night.Checked = cfg.Night;
         autostart.Checked = host.Autostart;
 
         loading = false;
@@ -157,8 +185,23 @@ class SettingsForm : Form
             Size = size.Value / 100f,
             Wind = wind.Value / 100f * Form1.MaxWind,
             Pile = pile.Value,
-            PauseInGames = pause.Checked
+            PauseInGames = pause.Checked,
+            Night = night.Checked,
         });
+    }
+
+    void ApplyPreset(int cnt, float spd, float sz, float pl, float wnd)
+    {
+        var s = host.GetSettings();
+
+        s.Count = cnt;
+        s.Speed = spd;
+        s.Size = sz;
+        s.Pile = pl;
+        s.Wind = wnd;
+
+        host.ApplySettings(s);
+        Reload();
     }
 
     // ---------- сборка интерфейса ----------

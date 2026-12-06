@@ -7,6 +7,9 @@
     <Compile Update="Form1.Diagnostics.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Form1.Effects.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="Form1.Native.cs">
       <SubType>Form</SubType>
     </Compile>

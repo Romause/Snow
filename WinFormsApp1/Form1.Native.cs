@@ -50,6 +50,12 @@ public partial class Form1
     static extern bool IsIconic(IntPtr h);
 
     [DllImport("user32.dll")]
+    static extern IntPtr WindowFromPoint(POINT p);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetAncestor(IntPtr h, uint flags);
+
+    [DllImport("user32.dll")]
     static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll")]
@@ -78,6 +84,8 @@ public partial class Form1
 
     [DllImport("gdi32.dll")]
     static extern bool DeleteObject(IntPtr h);
+    [DllImport("user32.dll")]
+    static extern bool IsZoomed(IntPtr h);
 
     [DllImport("gdi32.dll")]
     static extern IntPtr CreateDIBSection(

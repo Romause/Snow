@@ -70,6 +70,8 @@ public partial class Form1
             return;
         }
 
+        TrySpawnSparkle(poly, hs, cnt, maxH);
+
         // лёгкая тень на самом крае окна под сугробом
         for (int i = 0; i < cnt; i++)
         {

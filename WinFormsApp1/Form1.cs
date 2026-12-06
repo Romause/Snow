@@ -126,7 +126,7 @@ public partial class Form1 : Form
             tick++;
 
             // раз в полсекунды проверяем, не включилась ли полноэкранная игра
-            if (tick % 30 == 0)
+            if (tick % 10 == 0)      // было 30
                 UpdatePause();
 
             if (paused)

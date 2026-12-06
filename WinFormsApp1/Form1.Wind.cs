@@ -163,7 +163,11 @@ public partial class Form1
                 gustTimer = GustCheckEvery;
                 gustFails++;
 
-                if (rnd.NextDouble() < gustFails * GustChance)
+                // чем сильнее ветер, тем чаще порывы (при 100% примерно вчетверо)
+                float k = maxPower / MaxWind;
+                float chance = GustChance * (1f + 3f * k * k);
+
+                if (rnd.NextDouble() < gustFails * chance)
                     StartGust();
             }
         }
@@ -194,7 +198,7 @@ public partial class Form1
 
     // Запускает порыв: случайное направление, сила и длительность.
     // Вызывается и самим событием, и пунктом «Порыв ветра» в меню трея.
-    void StartGust()
+    internal void StartGust()
     {
         float maxPower = MathF.Min(MaxWind, MathF.Abs(wind));
 

@@ -34,6 +34,7 @@ public partial class Form1
         Pile = maxPile,
         PauseInGames = pauseInGames,
         Wind = wind,
+        Night = nightMode,
     };
 
     // Применяет настройки сразу и сохраняет их чуть позже.
@@ -45,6 +46,7 @@ public partial class Form1
         wind = Math.Clamp(s.Wind, -MaxWind, MaxWind);
 
         pauseInGames = s.PauseInGames;
+        nightMode = s.Night;
         UpdatePause();
 
         float pileMax = Math.Clamp(s.Pile, 0f, 60f);

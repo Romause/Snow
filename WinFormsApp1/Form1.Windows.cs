@@ -65,7 +65,18 @@ public partial class Form1
             r.Right >= sw - Tol && r.Bottom >= sh - Tol;
 
         if (coversScreen && h != foreground)
-            return true;
+        {
+            // Невидимые оверлеи (NVIDIA, Steam, Discord) пропускаем. Обычное окно на весь
+            // экран без рамки остаётся в списке: оно закрывает панель задач и всё под собой.
+            const int OverlayStyles =
+                WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | 0x8;   // 0x8 = TOPMOST
+
+            int ex = GetWindowLong(h, GWL_EXSTYLE);
+            int style = GetWindowLong(h, GWL_STYLE);
+
+            if ((ex & OverlayStyles) != 0 || (style & WS_CAPTION) == WS_CAPTION)
+                return true;
+        }
 
         wins.Add(new WinInfo
         {
@@ -89,11 +100,31 @@ public partial class Form1
 
         EnumWindows(enumProc, IntPtr.Zero);
         EnsureTaskbar();
+        wins.RemoveAll(w => w.IsTaskbar && IsTaskbarCovered(w));
 
         var alive = UpdatePiles();
 
         ComputeVisibleSegments();
         RemoveStaleWindows(alive);
+    }
+
+    // Проверяет, что в точке панели задач сверху лежит именно она, а не другое окно.
+    bool IsTaskbarCovered(WinInfo w)
+    {
+        var pt = new POINT { X = (w.L + w.R) / 2, Y = w.T + 6 };
+
+        IntPtr hit = WindowFromPoint(pt);
+
+        if (hit == IntPtr.Zero)
+            return false;
+
+        IntPtr root = GetAncestor(hit, 2);      // 2 = GA_ROOT, корневое окно
+
+        // наше собственное окно сквозное, его не считаем
+        if (root == Handle)
+            return false;
+
+        return root != w.H;
     }
 
     // Создаёт и обновляет сугробы окон. Возвращает окна, которые есть сейчас.
@@ -194,6 +225,15 @@ public partial class Form1
                 continue;
 
             kv.Value.MissingScans++;
+
+            // Окно закрыли или свернули: снег осыпается с него комьями.
+            // Ждём несколько сканирований, чтобы случайное мигание окна не считалось закрытием.
+            if (kv.Value.MissingScans == 3 &&
+                piles.TryGetValue(kv.Key, out var p) &&
+                !p.Sweeping)
+            {
+                DropAll(p.Owner, 0f, 0f);
+            }
 
             if (kv.Value.MissingScans > 300)
                 dead.Add(kv.Key);

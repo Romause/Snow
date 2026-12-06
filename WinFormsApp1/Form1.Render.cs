@@ -156,7 +156,9 @@ public partial class Form1
 
         if (maxPile > 0)
             DrawPiles();
-            DrawStreaks();
+
+        DrawStreaks();
+        DrawSparkles();
 
         foreach (var f in flakes)
         {
@@ -166,6 +168,12 @@ public partial class Form1
                 (int)((f.Size - 2f) / 4f * 3.99f),
                 0,
                 3);
+
+            if (nightMode)
+            {
+                DrawFlakeGlow(f.X + s / 2f, f.Y + s / 2f, s);
+                bi = Math.Min(3, bi + 1);
+            }
 
             gfx.FillEllipse(
                 flakeBrushes[bi],
