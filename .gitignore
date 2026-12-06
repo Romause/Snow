@@ -9,3 +9,11 @@ obj/
 
 # Прочее
 *.log
+@("""# Build output""**/bin/""**/obj/""**/publish/" ".vs/""**/.vs/")
+
+# Build output
+**/bin/
+**/obj/
+**/publish/
+.vs/
+**/.vs/
