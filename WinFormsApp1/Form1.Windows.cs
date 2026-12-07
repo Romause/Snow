@@ -44,6 +44,11 @@ public partial class Form1
                 return true;
         }
 
+        r.Left -= vx;
+        r.Right -= vx;
+        r.Top -= vy;
+        r.Bottom -= vy;
+
         int width = r.Right - r.Left;
         int height = r.Bottom - r.Top;
 
@@ -58,11 +63,7 @@ public partial class Form1
 
         // Неактивные окна на весь экран — это невидимые оверлеи
         // (NVIDIA, Steam, Discord и т. п.), игнорируем их.
-        const int Tol = 8;
-
-        bool coversScreen =
-            r.Left <= Tol && r.Top <= Tol &&
-            r.Right >= sw - Tol && r.Bottom >= sh - Tol;
+        bool coversScreen = CoversAnyMonitor(r);
 
         if (coversScreen && h != foreground)
         {
@@ -82,7 +83,7 @@ public partial class Form1
         {
             H = h,
             Cls = cls,
-            IsTaskbar = cls == "Shell_TrayWnd",
+            IsTaskbar = cls is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd",
             L = r.Left,
             T = Math.Max(0, r.Top),
             R = r.Right,
@@ -111,7 +112,7 @@ public partial class Form1
     // Проверяет, что в точке панели задач сверху лежит именно она, а не другое окно.
     bool IsTaskbarCovered(WinInfo w)
     {
-        var pt = new POINT { X = (w.L + w.R) / 2, Y = w.T + 6 };
+        var pt = new POINT { X = (w.L + w.R) / 2 + vx, Y = w.T + 6 + vy };
 
         IntPtr hit = WindowFromPoint(pt);
 
@@ -385,7 +386,7 @@ public partial class Form1
     {
         foreach (var w in wins)
         {
-            if (w.IsTaskbar)
+            if (w.Cls == "Shell_TrayWnd")
                 return;
         }
 
@@ -394,13 +395,14 @@ public partial class Form1
         if (tb == IntPtr.Zero || !GetWindowRect(tb, out RECT r))
             return;
 
-        // панель задач скрыта (автоскрытие) или вне экрана — снег на ней не нужен
-        if (r.Right - r.Left < 120 || r.Bottom - r.Top < 20 || r.Top > sh - 20)
+        r.Left -= vx;
+        r.Right -= vx;
+        r.Top -= vy;
+        r.Bottom -= vy;
+
+        if (r.Right - r.Left < 120 || r.Bottom - r.Top < 20 || !VisibleOnMonitor(r))
             return;
 
-        // Ставим в конец списка: окно, которое реально лежит поверх неё
-        // (например, полноэкранное), её закроет. Обычные развёрнутые окна
-        // заканчиваются у её верхнего края и ей не мешают.
         wins.Add(new WinInfo
         {
             H = tb,

@@ -21,74 +21,11 @@ public partial class Form1
 
     // ---------- поверхность с попиксельной прозрачностью ----------
 
-    void CreateSurface()
-    {
-        var bi = new BITMAPINFOHEADER
-        {
-            biSize = Marshal.SizeOf<BITMAPINFOHEADER>(),
-            biWidth = sw,
-            biHeight = -sh,
-            biPlanes = 1,
-            biBitCount = 32
-        };
+    
 
-        dib = CreateDIBSection(
-            IntPtr.Zero, ref bi, 0,
-            out IntPtr bits, IntPtr.Zero, 0);
+    
 
-        memDc = CreateCompatibleDC(IntPtr.Zero);
-        oldBmp = SelectObject(memDc, dib);
-
-        bmp = new Bitmap(
-            sw, sh, sw * 4,
-            PixelFormat.Format32bppPArgb, bits);
-
-        gfx = Graphics.FromImage(bmp);
-        gfx.SmoothingMode = SmoothingMode.AntiAlias;
-    }
-
-    void Push()
-    {
-        var dst = new POINT { X = Left, Y = Top };
-        var size = new SIZE { cx = sw, cy = sh };
-        var src = new POINT();
-
-        var blend = new BLENDFUNCTION
-        {
-            BlendOp = 0,
-            BlendFlags = 0,
-            SourceConstantAlpha = 255,
-            AlphaFormat = 1
-        };
-
-        UpdateLayeredWindow(
-            Handle, IntPtr.Zero, ref dst, ref size,
-            memDc, ref src, 0, ref blend, 2);
-    }
-
-    protected override void OnFormClosed(FormClosedEventArgs e)
-    {
-        base.OnFormClosed(e);
-
-        timer.Stop();
-
-        gfx.Dispose();
-        bmp.Dispose();
-
-        SelectObject(memDc, oldBmp);
-        DeleteObject(dib);
-        DeleteDC(memDc);
-
-        foreach (var brush in flakeBrushes)
-            brush.Dispose();
-
-        foreach (var brush in fadeBrushes)
-            brush.Dispose();
-
-        pileBrush.Dispose();
-
-        timeEndPeriod(1);
-    }
+    
 
     protected override bool ShowWithoutActivation => true;
 
@@ -146,43 +83,6 @@ public partial class Form1
         float b = h[Math.Clamp(i + 1, 0, n - 1)];
 
         return a + (b - a) * t;
-    }
-
-    // ---------- отрисовка ----------
-
-    void Render()
-    {
-        gfx.Clear(Color.Transparent);
-
-        if (maxPile > 0)
-            DrawPiles();
-
-        DrawStreaks();
-        DrawSparkles();
-
-        foreach (var f in flakes)
-        {
-            float s = f.Size * sizeMul;
-
-            int bi = Math.Clamp(
-                (int)((f.Size - 2f) / 4f * 3.99f),
-                0,
-                3);
-
-            if (nightMode)
-            {
-                DrawFlakeGlow(f.X + s / 2f, f.Y + s / 2f, s);
-                bi = Math.Min(3, bi + 1);
-            }
-
-            gfx.FillEllipse(
-                flakeBrushes[bi],
-                f.X, f.Y, s, s);
-        }
-
-        DrawClumps();
-
-        Push();
     }
 
     void DrawPiles()

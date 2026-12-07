@@ -72,7 +72,7 @@ public partial class Form1
         {
             // Окна у самого верха экрана (развёрнутые) только закрывают
             // нижние окна, снег на них не садится.
-            if (!w.CanAccumulate || w.T <= 0)
+            if (!w.CanAccumulate || AtMonitorTop(w))
                 continue;
 
             float surfaceY = w.T;

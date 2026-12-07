@@ -48,6 +48,8 @@ public partial class Form1
 
     [DllImport("user32.dll")]
     static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")]
+static extern bool IsZoomed(IntPtr h);
 
     [DllImport("user32.dll")]
     static extern IntPtr WindowFromPoint(POINT p);
@@ -84,10 +86,8 @@ public partial class Form1
 
     [DllImport("gdi32.dll")]
     static extern bool DeleteObject(IntPtr h);
-    [DllImport("user32.dll")]
-    static extern bool IsZoomed(IntPtr h);
-
     [DllImport("gdi32.dll")]
+
     static extern IntPtr CreateDIBSection(
         IntPtr hdc, ref BITMAPINFOHEADER pbmi,
         uint usage, out IntPtr bits, IntPtr section, uint offset);

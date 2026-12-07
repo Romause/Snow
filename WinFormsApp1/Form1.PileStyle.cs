@@ -24,6 +24,11 @@ public partial class Form1
     // Рисует один видимый участок сугроба над верхним краем окна.
     void DrawPileSegment(WinInfo w, int a, int b, int n)
     {
+        // участок не на текущем мониторе: рисовать нечего
+        if (b <= curMonitor.Left || a >= curMonitor.Right ||
+            w.T > curMonitor.Bottom + 4 || w.T < curMonitor.Top - 80)
+            return;
+
         int steps = Math.Max(2, (b - a) / PileStep);
         int cnt = steps + 1;
 

@@ -10,6 +10,9 @@
     <Compile Update="Form1.Effects.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Form1.Monitors.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="Form1.Native.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -23,6 +26,9 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="Form1.Render.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Form1.Surfaces.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="Form1.Types.cs">

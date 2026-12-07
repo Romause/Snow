@@ -63,8 +63,8 @@ public partial class Form1
         });
     }
 
-    // Состаривает и рисует блёстки: вспыхивают и гаснут за долю секунды.
-    void DrawSparkles()
+    // Старит блёстки: вызывается один раз за кадр, независимо от числа мониторов.
+    void StepSparkles()
     {
         for (int i = sparkles.Count - 1; i >= 0; i--)
         {
@@ -73,10 +73,19 @@ public partial class Form1
             s.Age++;
 
             if (s.Age >= s.Life)
-            {
                 sparkles.RemoveAt(i);
+        }
+    }
+
+    // Рисует блёстки: вспыхивают и гаснут за долю секунды.
+    void DrawSparkles()
+    {
+        foreach (var s in sparkles)
+        {
+            // блёстки вне текущего монитора не рисуем
+            if (s.X < curMonitor.Left - 10 || s.X > curMonitor.Right + 10 ||
+                s.Y < curMonitor.Top - 10 || s.Y > curMonitor.Bottom + 10)
                 continue;
-            }
 
             float e = MathF.Sin(MathF.PI * s.Age / s.Life);
             float r = s.Size * (0.5f + 0.5f * e);

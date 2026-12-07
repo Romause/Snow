@@ -57,8 +57,6 @@ public partial class Form1 : Form
     long last = Stopwatch.GetTimestamp();
     int tick;
 
-    IntPtr memDc, dib, oldBmp;
-    Bitmap bmp = null!;
     Graphics gfx = null!;
 
     readonly Brush[] flakeBrushes =
@@ -88,29 +86,29 @@ public partial class Form1 : Form
         Process.GetCurrentProcess().PriorityClass =
             ProcessPriorityClass.BelowNormal;
 
-        var b = Screen.PrimaryScreen!.Bounds;
+        var b = SystemInformation.VirtualScreen;
 
         sw = b.Width;
         sh = b.Height;
 
+        InitMonitors(b);
+
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
-        Bounds = b;
+        Bounds = Screen.PrimaryScreen!.Bounds;     // это окно занимает только основной монитор
         TopMost = true;
         ShowInTaskbar = false;
 
-        CreateSurface();
-
         enumProc = (h, l) => Consider(h);
 
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < FlakeTarget(count); i++)
             flakes.Add(NewFlake(true));
 
         timer.Interval = 1000 / Fps;
 
         timer.Tick += (s, e) =>
         {
-            if (!IsHandleCreated)
+            if (!IsHandleCreated || surfaces.Count == 0)
                 return;
 
             long now = Stopwatch.GetTimestamp();
@@ -153,10 +151,12 @@ public partial class Form1 : Form
     {
         count = n;
 
-        while (flakes.Count < n)
+        int target = FlakeTarget(n);
+
+        while (flakes.Count < target)
             flakes.Add(NewFlake(true));
 
-        if (flakes.Count > n)
-            flakes.RemoveRange(n, flakes.Count - n);
+        if (flakes.Count > target)
+            flakes.RemoveRange(target, flakes.Count - target);
     }
 }
